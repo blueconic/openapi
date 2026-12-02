@@ -651,6 +651,18 @@ paths:
         You can use the `filterValue` query parameter to filter the results based on an expression. The expression format is `property<operator>value`, where the supported operators are `=`, `==`, `<`, `>`, `<=`, and `>=`. For example, `name=foo` returns only items whose name equals `foo`, and `publicationDate>=2024-01-01T00:00Z` returns only items published on or after January 1, 2024. The format of `publicationDate` is `2024-01-01T00:00Z` or with a time zone offset `2024-01-01T00:00+05:00`. When using `filterValue` in a URL, ensure the value is URL-encoded (for example, `>=` should be encoded as `%3E%3D`).
 
         The `filterValue` parameter can be repeated to apply multiple filters. All filters are combined with AND semantics, so only items that match all filters are returned.
+
+        The filters follow the same rules as the `DELETE` request on this endpoint, so the same filters return the items that a delete matches:
+
+        - An item without a value for the filter field does not match. A statistics key that an item does not have counts as 0.
+        - A filter can use the item fields `id`, `name`, `description`, `text`, `URL`, `image`, `hash`, `intValue`, `inStock`, `creationDate`, `lastModifiedDate` and `publicationDate`, or a statistics key.
+        - A blank filter, a filter without exactly one operator, a filter on another property, and a date that is not valid fail the request with 400.
+        - A boolean filter, such as `inStock`, accepts `true`, `yes` and `1` as true, and `false`, `no` and `0` as false. Another value fails the request with 400.
+        - A filter on a `recent_` statistics key, such as `recent_view`, needs `recentHours` and a recent statistics snapshot, the same as the delete. Send the same `recentHours` to preview a delete on such a key.
+
+        A sort also follows the order of the `DELETE` request: items without a value for the sort field come last in both sort orders, and items with the same value come in the order of their ID. A page with the same filters and sort therefore starts with the items that a delete with `count` selects.
+
+        The V1 item list keeps its old filter rules and its old sort: it ignores a filter that is not valid, and only `true` means true.
       operationId: getContentItemsFromStore
       parameters:
       - name: contentStore
@@ -679,6 +691,25 @@ paths:
           Filter by publication date:
             description: Filter by publication date
             value: publicationDate>=2024-01-01T00:00Z
+      - name: sortBy
+        in: query
+        description: "The field or the statistics key to sort on, in the order of\
+          \ the delete by filter: items without a value come last, and items with\
+          \ the same value come in ID order."
+        schema:
+          type: string
+        example: publicationDate
+      - name: sortOrder
+        in: query
+        description: The sort order.
+        schema:
+          type: string
+          default: asc
+          enum:
+          - asc
+          - desc
+          - ascending
+          - descending
       - name: startIndex
         in: query
         description: Specifies the index of the first item to include in the result.
@@ -695,6 +726,16 @@ paths:
           format: int64
           default: 20
           example: 10
+      - name: recentHours
+        in: query
+        description: "The number of hours for the `recent_` statistics keys, such\
+          \ as `recent_view`. A filter on a `recent_` key needs it, the same as in\
+          \ the delete by filter."
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          example: 168
       responses:
         "200":
           description: Returns the content items.
@@ -890,6 +931,123 @@ paths:
           description: The server is too busy to handle the request.
       security:
       - oauth2:
+        - write:content_stores
+    delete:
+      tags:
+      - Stores
+      summary: Delete store items by filter
+      description: |
+        To delete the items of a content store that match one or more filters, send a `DELETE` request to the `/contentStores/{contentStoreId}/items` endpoint. The query parameters select the items.
+
+        Each `filterValue` parameter has the format `property<operator>value`. The supported operators are `=`, `==`, `<`, `>`, `<=`, and `>=`. Repeat `filterValue` for more filters: an item must match every filter. An item without a value for an item field never matches; a statistics key that an item does not have counts as 0. The request needs at least one filter. To delete a whole content store, use the endpoint that deletes the content store. When using `filterValue` in a URL, make sure that the value is URL-encoded.
+
+        A filter or a sort can use these item fields: `id`, `name`, `description`, `text`, `URL`, `image`, `hash`, `intValue`, `inStock`, `creationDate`, `lastModifiedDate`, and `publicationDate`. It can also use a statistics key: `view`, `click`, `conversion`, or another statistics key of the store.
+
+        The endpoint sorts the matching items on `sortBy` and deletes at most `count` of them. A `count` needs a `sortBy`. Items without a value for an item field in `sortBy` come last in both sort orders. For a statistics key, an item without the key sorts as 0. With `recentHours`, each statistics key also gets a `recent_` key, such as `recent_view`, that counts the last `recentHours` hours only. A `recent_` key needs a positive `recentHours` and a statistics snapshot no more than one hour older than the requested cutoff. The store keeps snapshots for 15 days. The request fails if a snapshot is missing or too old. Items with the same sort value are deleted in the order of their ID. `sortOrder` is `asc` or `desc`; `ascending` and `descending` also work.
+
+        The `GET` request on the same endpoint uses the same filter rules and the same sort. To see which items a delete matches, send the same `filterValue`, `sortBy`, `sortOrder` and `recentHours` parameters in a `GET` request: `totalResults` is the number of matching items. With a positive delete `count`, a page with the same `count` lists the items that the delete selects. A delete without `count` (or with `count=0`) deletes all matching items, while a GET without `count` returns 20 items, so page through all matches with `startIndex` to see them all.
+
+        With `count`, each request deletes the next items that match. Do not repeat a request after a timeout or a connection error without a check first, because the repeat can delete more items.
+
+        The request needs both the read scope and the write scope of content stores, because the response holds the number of matching items. `count` and `recentHours` must be whole numbers of 0 or more.
+
+        The endpoint rejects a blank filter, a filter without exactly one operator, a filter or a sort on a property that is neither one of the item fields above nor a statistics key, an unknown `sortOrder`, a date that is not valid or that has text after it, and a fraction of a second that does not have three digits. Dates use the ISO 8601 format with an offset, such as `2026-11-19T00:00:00.000Z`. A filter on a boolean field, such as `inStock`, accepts `true`, `yes` and `1` as true, and `false`, `no` and `0` as false. Another value fails the request, because it would otherwise mean false. The V1 item list keeps its old filter rules, where only `true` means true.
+      operationId: deleteContentItemsFromStoreByFilter
+      parameters:
+      - name: contentStore
+        in: path
+        description: The ID of the content store.
+        required: true
+        schema:
+          type: string
+        examples:
+          UUID of the content store:
+            description: UUID of the content store
+            value: 2613c9d6-a179-4c79-b6d2-1618a53fbc64
+      - name: filterValue
+        in: query
+        description: "A filter of the form `property<operator>value`. Supported operators\
+          \ are `=`, `==`, `<`, `>`, `<=`, and `>=`. Repeat the parameter for more\
+          \ filters; an item must match every filter. At least one filter is required,\
+          \ and no filter can be blank."
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+        examples:
+          Filter by publication date:
+            description: Filter by publication date
+            value: publicationDate<2026-11-19T00:00:00Z
+      - name: sortBy
+        in: query
+        description: The field or the statistics key to sort the matching items on
+          before `count` applies. The same properties as in `filterValue` are allowed.
+        schema:
+          type: string
+        example: recent_view
+      - name: sortOrder
+        in: query
+        description: The sort order of the matching items.
+        schema:
+          type: string
+          default: asc
+          enum:
+          - asc
+          - desc
+          - ascending
+          - descending
+      - name: recentHours
+        in: query
+        description: "The number of hours for the `recent_` statistics keys. 0 adds\
+          \ no `recent_` statistics, and a filter or a sort on a `recent_` key then\
+          \ fails. A whole number."
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          example: 168
+      - name: count
+        in: query
+        description: "The maximum number of items to delete, after the sort. 0 deletes\
+          \ all matching items. A count needs a `sortBy`. A whole number."
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          example: 2000
+      responses:
+        "200":
+          description: Returns the number of matching items and the number of deleted
+            items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItemsDeleteResultBean"
+              examples:
+                Response body:
+                  description: Response body
+                  value: |
+                    {
+                      "matched": 5120,
+                      "deleted": 2000
+                    }
+        "400":
+          description: "The request has no filter, a filter without exactly one operator,\
+            \ a filter or a sort on an unknown property, a date that is not valid,\
+            \ an unknown sort order, a count without a sort, or a count or recentHours\
+            \ that is not a whole number of 0 or more."
+        "401":
+          description: Authentication failed (unauthorized).
+        "403":
+          description: Authorization failed (incorrect permissions).
+        "404":
+          description: The content store doesn't exist.
+        "503":
+          description: The server is too busy to handle the request.
+      security:
+      - oauth2:
+        - read:content_stores
         - write:content_stores
   /contentStores:
     get:
@@ -3084,7 +3242,7 @@ paths:
 
           When creating a model of type `CONNECTION`, the `metadata` part _can_ contain the following additional property:
           - `profilePropertyIds`: The profile property IDs that the platform reads for the model (for example `['age', 'lifetime_value']`): the input features of a `profile` input, and the values in `profileInputs` of the response. A model without a `profile` input can also have them.
-          - `outcomeValuePropertyId`: The ID of the profile property that holds the conversion value of the model (for example `lifetime_value`). The platform gives the numeric value of the property to the `values` input, once for each goal. A model with a `values` input needs this property. The property must exist and must be neither indexed nor an ID property. Only a `CONNECTION` model accepts it; otherwise the request gets a 400.
+          - `outcomeValuePropertyId`: The ID of the profile property that holds the conversion value of the model (for example `lifetime_value`). The platform gives the numeric value of the property to the `conversion_values` input, once for each goal. A model with a `conversion_values` input needs this property. The property must exist and must be neither indexed nor an ID property. Only a `CONNECTION` model accepts it; otherwise the request gets a 400.
 
           Once the model is sufficiently trained, the `featureNames` can be extracted (from a [`DictVectorizer`](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.DictVectorizer.html)) and used to update the model metadata.<br/>
           The `featureNames` must be defined in the following format and is only required when the ONNX model has a `profile` input:
@@ -3641,7 +3799,7 @@ paths:
 
           When updating a model of type `CONNECTION`, the `metadata` part _can_ contain the following additional property:
           - `profilePropertyIds`: The profile property IDs that the platform reads for the model (for example `['age', 'lifetime_value']`): the input features of a `profile` input, and the values in `profileInputs` of the response. A model without a `profile` input can also have them.
-          - `outcomeValuePropertyId`: The ID of the profile property that holds the conversion value of the model (for example `lifetime_value`). The platform gives the numeric value of the property to the `values` input, once for each goal. A model with a `values` input needs this property. The property must exist and must be neither indexed nor an ID property. Only a `CONNECTION` model accepts it; otherwise the request gets a 400. An update without the field keeps the stored property; an empty value removes it.
+          - `outcomeValuePropertyId`: The ID of the profile property that holds the conversion value of the model (for example `lifetime_value`). The platform gives the numeric value of the property to the `conversion_values` input, once for each goal. A model with a `conversion_values` input needs this property. The property must exist and must be neither indexed nor an ID property. Only a `CONNECTION` model accepts it; otherwise the request gets a 400. An update without the field keeps the stored property; an empty value removes it.
 
           Once the model is sufficiently trained, the `featureNames` can be extracted (from a [`DictVectorizer`](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.DictVectorizer.html)) and used to update the model metadata.<br/>
           The `featureNames` must be defined in the following format and is only required when the ONNX model has a `profile` input:
@@ -7001,13 +7159,14 @@ paths:
           \ in the model); a one-hot feature that the profile does not have is 0.\
           \ The platform fills the model inputs: the goals of the model that the profile\
           \ is eligible for (`eligible_goals`, `goal_plugin_ids`, `goal_channel_types`,\
-          \ `activation_costs`; a missing activation cost is null), the feature vector\
-          \ (`profile`) and the values of a profile property (an input with the ID\
-          \ of a profile property of the model). The platform adds the fixed goal\
-          \ `suppress` as the last goal: a model chooses it to send the profile to\
-          \ no goal. The goals of a model are the goals that have the model in their\
-          \ `models` array. A CONNECTION model with a `chosen_goals` output stores\
-          \ the `chosen_goals` on the profile, in the property `_<modelId>_decisions`,\
+          \ `activation_costs`; a missing activation cost is null), the conversion\
+          \ value of each goal (`conversion_values`, from the profile property `outcomeValuePropertyId`\
+          \ of the model; a missing value is null), the feature vector (`profile`)\
+          \ and a number from 0 up to 1 (`random_value`). The platform adds the fixed\
+          \ goal `suppress` as the last goal: a model chooses it to send the profile\
+          \ to no goal. The goals of a model are the goals that have the model in\
+          \ their `models` array. A CONNECTION model with a `chosen_goals` output\
+          \ stores the `chosen_goals` on the profile, in the property `_<modelId>_decisions`,\
           \ for the attribution window of the Outcome of the model (30 days when the\
           \ model has no `outcomeId` or the Outcome has none). The same write sets\
           \ the date-time profile property `_<modelId>_recalculate_after` to `recalculateAfter`,\
@@ -9557,6 +9716,23 @@ components:
           type: array
           items:
             type: string
+    ContentItemsDeleteResultBean:
+      type: object
+      description: The result of a delete of content store items by filter.
+      properties:
+        deleted:
+          type: integer
+          format: int32
+          description: The number of deleted items. It is lower than `matched` when
+            `count` limits the delete.
+          example: 2000
+          readOnly: true
+        matched:
+          type: integer
+          format: int32
+          description: The number of items that match the filters.
+          example: 5120
+          readOnly: true
     contentStores:
       type: object
       properties:
@@ -10656,8 +10832,8 @@ components:
               description: "The ID of the profile property that holds the conversion\
                 \ value. Only allowed for models of type `CONNECTION`. The property\
                 \ must exist, and must be neither indexed nor an ID property. The\
-                \ platform gives the numeric value of the property to the `values`\
-                \ input of the model, once for each goal, so a model with a `values`\
+                \ platform gives the numeric value of the property to the `conversion_values`\
+                \ input of the model, once for each goal, so a model with a `conversion_values`\
                 \ input needs this field. An update without this field keeps the stored\
                 \ property; an empty value removes it."
             parameters:
@@ -10799,10 +10975,10 @@ components:
           description: "The ID of the profile property that holds the conversion value.\
             \ Only allowed for models of type `CONNECTION`. The property must exist,\
             \ and must be neither indexed nor an ID property. The platform gives the\
-            \ numeric value of the property to the `values` input of the model, once\
-            \ for each goal, so a model with a `values` input needs this field. An\
-            \ update without this field keeps the stored property; an empty value\
-            \ removes it."
+            \ numeric value of the property to the `conversion_values` input of the\
+            \ model, once for each goal, so a model with a `conversion_values` input\
+            \ needs this field. An update without this field keeps the stored property;\
+            \ an empty value removes it."
         parameters:
           type: array
           description: "The parameters of the object, containing optional key/values\
@@ -10963,8 +11139,8 @@ components:
               description: "The ID of the profile property that holds the conversion\
                 \ value. Only allowed for models of type `CONNECTION`. The property\
                 \ must exist, and must be neither indexed nor an ID property. The\
-                \ platform gives the numeric value of the property to the `values`\
-                \ input of the model, once for each goal, so a model with a `values`\
+                \ platform gives the numeric value of the property to the `conversion_values`\
+                \ input of the model, once for each goal, so a model with a `conversion_values`\
                 \ input needs this field. An update without this field keeps the stored\
                 \ property; an empty value removes it."
             parameters:
@@ -11884,19 +12060,7 @@ components:
         inputs:
           type: object
           additionalProperties:
-            type: object
-            description: "The values that the platform gave to each input of the model,\
-              \ by ONNX input name. The value of a 1D input is an array; random_value\
-              \ is a scalar, so its value is one number. The profile input is the\
-              \ full feature vector, in the order of the feature names. A numeric\
-              \ feature that the profile has no value for is null (NaN in the model);\
-              \ a one-hot feature that the profile does not have is 0. The goal inputs\
-              \ (eligible_goals, goal_plugin_ids, goal_channel_types, activation_costs,\
-              \ conversion_values) hold one value for each eligible goal, in the same\
-              \ order, followed by the fixed goal suppress. The suppress goal has\
-              \ an empty plugin ID and channel type, an activation cost of 0 and the\
-              \ conversion value of the other goals. A missing activation cost or\
-              \ conversion value is null. Left out when the request has modelInputs=false."
+            $ref: "#/components/schemas/ModelExecutionInputValue"
           description: "The values that the platform gave to each input of the model,\
             \ by ONNX input name. The value of a 1D input is an array; random_value\
             \ is a scalar, so its value is one number. The profile input is the full\
@@ -11912,20 +12076,8 @@ components:
         profileInputs:
           type: object
           additionalProperties:
-            type: object
-            description: "The values of the profile property IDs of the model, by\
-              \ feature key, in the format of the model input of a view event. The\
-              \ model does not need a profile input. A numeric, currency or date property\
-              \ gives its value by property ID (a date gives the hours since the date).\
-              \ A select or email property gives <propertyId>=<value> with the value\
-              \ 1, for each value of the profile, also for a value that is not a feature\
-              \ of the model. Only the properties that the profile has. The profile\
-              \ input of a model that has one holds the same values as a feature vector,\
-              \ with null for a numeric feature that the profile has no value for,\
-              \ and 0 for a one-hot feature that the profile does not have. A value\
-              \ that is not a finite number is left out. Empty for a stored decision,\
-              \ for a failed run, and for a model without profile property IDs. Left\
-              \ out when the request has modelInputs=false."
+            type: number
+            format: double
           description: "The values of the profile property IDs of the model, by feature\
             \ key, in the format of the model input of a view event. The model does\
             \ not need a profile input. A numeric, currency or date property gives\
@@ -11943,23 +12095,21 @@ components:
           type: object
           additionalProperties:
             type: array
-            description: "The values of each output of the model, by ONNX output name.\
-              \ Each value is an array. chosen_goals holds the IDs of the goals that\
-              \ the model chose, each one a value of eligible_goals. The goal suppress\
-              \ sends the profile to no goal. The names and the meaning of the other\
-              \ outputs are up to the model."
             items:
-              type: object
-              description: "The values of each output of the model, by ONNX output\
-                \ name. Each value is an array. chosen_goals holds the IDs of the\
-                \ goals that the model chose, each one a value of eligible_goals.\
-                \ The goal suppress sends the profile to no goal. The names and the\
-                \ meaning of the other outputs are up to the model."
+              $ref: "#/components/schemas/ModelExecutionOutputValue"
           description: "The values of each output of the model, by ONNX output name.\
             \ Each value is an array. chosen_goals holds the IDs of the goals that\
             \ the model chose, each one a value of eligible_goals. The goal suppress\
             \ sends the profile to no goal. The names and the meaning of the other\
             \ outputs are up to the model."
+    ModelExecutionInputValue:
+      type: object
+      description: "The value of one model input: an array of numbers, strings and\
+        \ nulls for a 1D input, or one number for a scalar input such as random_value."
+    ModelExecutionOutputValue:
+      type: object
+      description: "One element of a model output: a number, a string, a boolean,\
+        \ or null for a number that is not finite."
     Property:
       type: object
       properties:
