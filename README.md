@@ -19,5 +19,6 @@ This repository contains the OpenAPI specification for the BlueConic REST API v2
  
  * https://rest.apidoc.blueconic.com/?version=89 or https://rest.apidoc.blueconic.com/?version=r89 will load version 89
  * https://rest.apidoc.blueconic.com/?version=91 or https://rest.apidoc.blueconic.com/?version=r91 will load version 91
- * https://rest.apidoc.blueconic.com/?version=current will load latest version published. Behaves the same as not specifying a version at all.
+ * https://rest.apidoc.blueconic.com/?version=current will load the version that production runs: the option that `index.html` marks as selected. Behaves the same as not specifying a version at all.
+* https://rest.apidoc.blueconic.com/?version=latest will load the newest published version (`definitions/openapi_latest`), also before production runs it.
  

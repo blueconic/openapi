@@ -7,6 +7,8 @@ function getQueryStringParam(key) {
 
 const versionSelect = document.getElementById("versionSelect");
 const wrapper = document.getElementById("versionSelectWrapper");
+// the option that index.html marks as selected is the version that production runs
+const currentOption = versionSelect.querySelector("option[selected]") || versionSelect.options[0];
 
 
 let hostname = getQueryStringParam("hostname");
@@ -24,7 +26,11 @@ if (hostname) {
     rapidoc.setAttribute("spec-url", `${hostname}/rest/v2/openapi.json`);
 } else {
     // load local OpenAPI spec
-    if (version && version !== "current") {
+    if (version === "latest") {
+        // the newest definition, which production can run later than this page shows it
+        rapidoc.setAttribute("spec-url", `./definitions/openapi_latest.json`);
+        versionSelect.value = "openapi_latest";
+    } else if (version && version !== "current") {
         // use specific version passed in querystring
         if (!version.startsWith("r")) {
             version = `r${version}`;
@@ -35,13 +41,10 @@ if (hostname) {
         versionSelect.value = `${version}/openapi`;
     } else {
         // use version as specified in the version dropdown
-        let selectedVersion = versionSelect.value;
-        if (selectedVersion === "openapi_latest" || version === "current"){
-            rapidoc.setAttribute("spec-url", `./definitions/openapi_latest.json`);
-            versionSelect.value = "openapi_latest";
-        } else {
-            rapidoc.setAttribute("spec-url", `./definitions/${selectedVersion}.json`);
-        }
+        // "current" and a visit without a version both load the option that index.html marks as selected
+        const selectedVersion = currentOption.value;
+        rapidoc.setAttribute("spec-url", `./definitions/${selectedVersion}.json`);
+        versionSelect.value = selectedVersion;
     }
 }
 
@@ -52,8 +55,10 @@ if (hostname || versionSelect.options.length == 1) {
     // change spec on change
     versionSelect.addEventListener("change", () => {
         let selectedVersion = versionSelect.value;
-        if (selectedVersion === "openapi_latest") {
+        if (selectedVersion === currentOption.value) {
             selectedVersion = "current";
+        } else if (selectedVersion === "openapi_latest") {
+            selectedVersion = "latest";
         } else {
             selectedVersion = selectedVersion.split("/")[0];
         }
