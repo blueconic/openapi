@@ -7722,11 +7722,11 @@
         }
       },
       "ModelExecutionInputValue" : {
-        "type" : "object",
+        "type" : [ "array", "number" ],
         "description" : "The value of one model input: an array of numbers, strings and nulls for a 1D input, or one number for a scalar input such as random_value."
       },
       "ModelExecutionOutputValue" : {
-        "type" : "object",
+        "type" : [ "number", "string", "boolean", "null" ],
         "description" : "One element of a model output: a number, a string, a boolean, or null for a number that is not finite."
       },
       "Property" : {
