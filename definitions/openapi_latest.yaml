@@ -107,7 +107,7 @@ info:
   license:
     name: BlueConic
     url: https://github.com/blueconic/openapi/blob/main/LICENSE.MD
-  version: "105.0"
+  version: "106.0"
 servers:
 - url: "https://{blueconicHostname}/rest/v2"
   description: The BlueConic server
@@ -201,16 +201,22 @@ tags:
     \                                                                            \
     \                                                                            \
     \                                                                            \
-    \                             |\n|username|(BlueConic) Identifier (email address)\
-    \ of the user who did the action.<br /><br />Value is empty for failed login attempts.|\
-    \ test@blueconic.com                                                         \
+    \                             |\n|userName|(BlueConic) Identifier (email address)\
+    \ of the user who did the action.<br /><br />For MANUAL_RUN, the user is the person\
+    \ who started the run. For SCHEDULED_RUN, the user is the user who set the schedule,\
+    \ and the actorType is SYSTEM. For EGRESS_BLOCKED and PACKAGE_INSTALL, the actorType\
+    \ is SYSTEM, and the user is the user of the notebook kernel. If BlueConic does\
+    \ not know that user, or the kernel belongs to a scheduled or batch run, the value\
+    \ is system@blueconic.com.<br /><br />The field is absent for a failed login attempt,\
+    \ and for an event of a BlueConic internal process that has no user.| test@blueconic.com\
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
-    \                    |\n|objectType|Object of the action.| <ul><li>BLUECONIC_HOSTNAME</li><li>BLUECONIC_SUPPORT_ACCESS_SETTING</li><li>CHANNEL</li><li>CLEAN_UP_RULE</li><li>CONNECTION</li><li>DASHBOARD</li><li>DIALOGUE</li><li>DOMAIN_GROUP</li><li>GEN_AI_SETTING</li><li>GROUP</li><li>GROUP_TYPE</li><li>IP_RANGE</li><li>LANGUAGE</li><li>LIFECYCLE</li><li>LISTENER</li><li>MERGE_RULE</li><li>NOTEBOOK</li><li>OBJECTIVE</li><li>PLUGIN</li><li>PRIVACY_SETTING</li><li>PROFILE</li><li>PROFILE_PROPERTY</li><li>ROLE</li><li>SECURITY_SETTING</li><li>SEGMENT</li><li>SINGLE_SIGN_ON_SETTING</li><li>SUPPORTED_LEGISLATION_ZONE</li><li>TRACKER</li><li>USER</li></ul>\
+    \                                                                            \
+    \ |\n|objectType|Object of the action.| <ul><li>BLUECONIC_HOSTNAME</li><li>BLUECONIC_SUPPORT_ACCESS_SETTING</li><li>CHANNEL</li><li>CLEANUP_RULE</li><li>CONNECTION</li><li>DASHBOARD</li><li>DIALOGUE</li><li>DOMAIN_GROUP</li><li>GEN_AI_SETTING</li><li>GROUP</li><li>GROUP_TYPE</li><li>IP_RANGE</li><li>LANGUAGE</li><li>LIFECYCLE</li><li>LISTENER</li><li>MERGE_RULE</li><li>NOTEBOOK</li><li>OBJECTIVE</li><li>PLUGIN</li><li>PRIVACY_SETTING</li><li>PROFILE</li><li>PROFILE_PROPERTY</li><li>ROLE</li><li>SECURITY_SETTING</li><li>SEGMENT</li><li>SINGLE_SIGN_ON_SETTING</li><li>SUPPORTED_LEGISLATION_ZONE</li><li>TRACKER</li><li>USER</li></ul>\
     \ |\n|objectId|<ul><li>Email address in case of a user. <ul><li>In the case of\
     \ LOGIN_FAILED and a user tried to login with an invalid format email address,\
     \ it could be that the user filled the password in the email address field. In\
@@ -249,11 +255,11 @@ tags:
     \ in place of the notebook name. A note at the end can say one of several running\
     \ notebooks, scheduled run, user not known, or no running notebook found. An install\
     \ gets one event. When more than one notebook can be the source, the event holds\
-    \ all of them as objects, and the event has a user only when all of them have\
-    \ the same user.</p><p>For EGRESS_BLOCKED, the objectName holds the notebook name,\
-    \ the blocked destination (a host name, or the label (direct connections) for\
-    \ connections to an address that is not allowed), the type (dns or packet), and\
-    \ the number of attempts in a period of one minute. E.g. My notebook: example.org\
+    \ all of them as objects. The userName is the user of the kernels when all of\
+    \ them have the same user.</p><p>For EGRESS_BLOCKED, the objectName holds the\
+    \ notebook name, the blocked destination (a host name, or the label (direct connections)\
+    \ for connections to an address that is not allowed), the type (dns or packet),\
+    \ and the number of attempts in a period of one minute. E.g. My notebook: example.org\
     \ (dns, 12 attempts). When more than one notebook was running, the text ends with:\
     \ one of several running notebooks, and the event is written for each of them.</p><p><span>For\
     \ PRIVACY_SETTING and SINGLE_SIGN_ON_SETTING, the objectName is the name(s) of\
@@ -292,6 +298,8 @@ tags:
     \                                                                            \
     \                                                                            \
     \             \n|ipAddress| The source IP address from which the event was triggered.\
+    \ The field is absent for an event of a BlueConic internal process, such as a\
+    \ scheduled run.                                                             \
     \                                                                            \
     \                                                                            \
     \                                                                            \
@@ -306,7 +314,15 @@ tags:
     \                                                                            \
     \                                                                            \
     \                                                                            \
-    \                                                                       | 192.168.1.100\
+    \          | 192.168.1.100                                                   \
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                               |\n|application| The application that performed\
+    \ the audit event operation.                                                 \
     \                                                                            \
     \                                                                            \
     \                                                                            \
@@ -314,7 +330,6 @@ tags:
     \                                                                            \
     \                                                                            \
     \                                                                            \
-    \      |\n|application| The application that performed the audit event operation.\
     \                                                                            \
     \                                                                            \
     \                                                                            \
@@ -322,22 +337,40 @@ tags:
     \                                                                            \
     \                                                                            \
     \                                                                            \
+    \                       | blueconic                                          \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
+    \                                            |\n|actorType|The type of actor that\
+    \ did the action. The field is absent for an event from before BlueConic stored\
+    \ the actor type.<br /><br /><ul><li>USER: a person. The person works in a browser\
+    \ session, or in an OAuth application with the authorization code flow. A login,\
+    \ a logout, and a failed login attempt have the type USER. An event with a user\
+    \ and without an actor type also has the type USER.</li><li>APPLICATION: an OAuth\
+    \ application with the client credentials flow. The userName is the user that\
+    \ the application runs as.</li><li>SYSTEM: a BlueConic internal process, or an\
+    \ internal OAuth client. An event without a user and without an actor type has\
+    \ the type SYSTEM.</li></ul>| USER                                           \
     \                                                                            \
-    \                                                                        | blueconic\
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                                                                            \
+    \                                                |\n|clientId|The client id of\
+    \ the OAuth application that did the action. The field is absent when the action\
+    \ did not use an OAuth application, for example in a browser session. An internal\
+    \ OAuth client also has a client id.| blueconic_client_1                     \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
     \                                                                            \
-    \                                                                            \
-    \          |\n\n"
+    \                                                        |\n\n"
 - name: Stores
   description: "A store is a database for managing metadata about products or articles.\
     \ You can populate it using a Product collector or Content collector, which scrapes\
@@ -485,6 +518,7 @@ paths:
                           "application": "blueconic",
                           "date": "2025-04-15T11:21:33.872Z",
                           "userName": "test@blueconic.com",
+                          "actorType": "USER",
                           "objects": [
                             {
                               "id": "68a02413-98d0-4a2b-b65c-4617a3c26fd0",
@@ -499,7 +533,9 @@ paths:
                           "application": "blueconic",
                           "date": "2025-04-15T11:21:33.672Z",
                           "userName": "test@blueconic.com",
-                          "objectType": "PROFILEPROPERTY",
+                          "actorType": "APPLICATION",
+                          "clientId": "c8e0f1a2b3d4",
+                          "objectType": "PROFILE_PROPERTY",
                           "objects": [
                             {
                               "id": "responded_to_campaigns",
@@ -508,6 +544,21 @@ paths:
                           ],
                           "operation": "CREATE",
                           "ipAddress": "192.168.1.100"
+                        },
+                        {
+                          "application": "blueconic",
+                          "date": "2025-04-15T11:00:00.104Z",
+                          "userName": "test@blueconic.com",
+                          "actorType": "SYSTEM",
+                          "clientId": "c1a2b3d4e5f6",
+                          "objectType": "NOTEBOOK",
+                          "objects": [
+                            {
+                              "id": "1b1e50a5-c46a-4309-a95c-d4e19985fbbb",
+                              "name": "Weekly scoring"
+                            }
+                          ],
+                          "operation": "SCHEDULED_RUN"
                         },
                         {
                           "application": "blueconic",
@@ -600,6 +651,18 @@ paths:
         You can use the `filterValue` query parameter to filter the results based on an expression. The expression format is `property<operator>value`, where the supported operators are `=`, `==`, `<`, `>`, `<=`, and `>=`. For example, `name=foo` returns only items whose name equals `foo`, and `publicationDate>=2024-01-01T00:00Z` returns only items published on or after January 1, 2024. The format of `publicationDate` is `2024-01-01T00:00Z` or with a time zone offset `2024-01-01T00:00+05:00`. When using `filterValue` in a URL, ensure the value is URL-encoded (for example, `>=` should be encoded as `%3E%3D`).
 
         The `filterValue` parameter can be repeated to apply multiple filters. All filters are combined with AND semantics, so only items that match all filters are returned.
+
+        The filters follow the same rules as the `DELETE` request on this endpoint, so the same filters return the items that a delete matches:
+
+        - An item without a value for the filter field does not match. A statistics key that an item does not have counts as 0.
+        - A filter can use the item fields `id`, `name`, `description`, `text`, `URL`, `image`, `hash`, `intValue`, `inStock`, `creationDate`, `lastModifiedDate` and `publicationDate`, or a statistics key.
+        - A blank filter, a filter without exactly one operator, a filter on another property, and a date that is not valid fail the request with 400.
+        - A boolean filter, such as `inStock`, accepts `true`, `yes` and `1` as true, and `false`, `no` and `0` as false. Another value fails the request with 400.
+        - A filter on a `recent_` statistics key, such as `recent_view`, needs `recentHours` and a recent statistics snapshot, the same as the delete. Send the same `recentHours` to preview a delete on such a key.
+
+        A sort also follows the order of the `DELETE` request: items without a value for the sort field come last in both sort orders, and items with the same value come in the order of their ID. A page with the same filters and sort therefore starts with the items that a delete with `count` selects.
+
+        The V1 item list keeps its old filter rules and its old sort: it ignores a filter that is not valid, and only `true` means true.
       operationId: getContentItemsFromStore
       parameters:
       - name: contentStore
@@ -628,6 +691,25 @@ paths:
           Filter by publication date:
             description: Filter by publication date
             value: publicationDate>=2024-01-01T00:00Z
+      - name: sortBy
+        in: query
+        description: "The field or the statistics key to sort on, in the order of\
+          \ the delete by filter: items without a value come last, and items with\
+          \ the same value come in ID order."
+        schema:
+          type: string
+        example: publicationDate
+      - name: sortOrder
+        in: query
+        description: The sort order.
+        schema:
+          type: string
+          default: asc
+          enum:
+          - asc
+          - desc
+          - ascending
+          - descending
       - name: startIndex
         in: query
         description: Specifies the index of the first item to include in the result.
@@ -644,6 +726,16 @@ paths:
           format: int64
           default: 20
           example: 10
+      - name: recentHours
+        in: query
+        description: "The number of hours for the `recent_` statistics keys, such\
+          \ as `recent_view`. A filter on a `recent_` key needs it, the same as in\
+          \ the delete by filter."
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          example: 168
       responses:
         "200":
           description: Returns the content items.
@@ -839,6 +931,123 @@ paths:
           description: The server is too busy to handle the request.
       security:
       - oauth2:
+        - write:content_stores
+    delete:
+      tags:
+      - Stores
+      summary: Delete store items by filter
+      description: |
+        To delete the items of a content store that match one or more filters, send a `DELETE` request to the `/contentStores/{contentStoreId}/items` endpoint. The query parameters select the items.
+
+        Each `filterValue` parameter has the format `property<operator>value`. The supported operators are `=`, `==`, `<`, `>`, `<=`, and `>=`. Repeat `filterValue` for more filters: an item must match every filter. An item without a value for an item field never matches; a statistics key that an item does not have counts as 0. The request needs at least one filter. To delete a whole content store, use the endpoint that deletes the content store. When using `filterValue` in a URL, make sure that the value is URL-encoded.
+
+        A filter or a sort can use these item fields: `id`, `name`, `description`, `text`, `URL`, `image`, `hash`, `intValue`, `inStock`, `creationDate`, `lastModifiedDate`, and `publicationDate`. It can also use a statistics key: `view`, `click`, `conversion`, or another statistics key of the store.
+
+        The endpoint sorts the matching items on `sortBy` and deletes at most `count` of them. A `count` needs a `sortBy`. Items without a value for an item field in `sortBy` come last in both sort orders. For a statistics key, an item without the key sorts as 0. With `recentHours`, each statistics key also gets a `recent_` key, such as `recent_view`, that counts the last `recentHours` hours only. A `recent_` key needs a positive `recentHours` and a statistics snapshot no more than one hour older than the requested cutoff. The store keeps snapshots for 15 days. The request fails if a snapshot is missing or too old. Items with the same sort value are deleted in the order of their ID. `sortOrder` is `asc` or `desc`; `ascending` and `descending` also work.
+
+        The `GET` request on the same endpoint uses the same filter rules and the same sort. To see which items a delete matches, send the same `filterValue`, `sortBy`, `sortOrder` and `recentHours` parameters in a `GET` request: `totalResults` is the number of matching items. With a positive delete `count`, a page with the same `count` lists the items that the delete selects. A delete without `count` (or with `count=0`) deletes all matching items, while a GET without `count` returns 20 items, so page through all matches with `startIndex` to see them all.
+
+        With `count`, each request deletes the next items that match. Do not repeat a request after a timeout or a connection error without a check first, because the repeat can delete more items.
+
+        The request needs both the read scope and the write scope of content stores, because the response holds the number of matching items. `count` and `recentHours` must be whole numbers of 0 or more.
+
+        The endpoint rejects a blank filter, a filter without exactly one operator, a filter or a sort on a property that is neither one of the item fields above nor a statistics key, an unknown `sortOrder`, a date that is not valid or that has text after it, and a fraction of a second that does not have three digits. Dates use the ISO 8601 format with an offset, such as `2026-11-19T00:00:00.000Z`. A filter on a boolean field, such as `inStock`, accepts `true`, `yes` and `1` as true, and `false`, `no` and `0` as false. Another value fails the request, because it would otherwise mean false. The V1 item list keeps its old filter rules, where only `true` means true.
+      operationId: deleteContentItemsFromStoreByFilter
+      parameters:
+      - name: contentStore
+        in: path
+        description: The ID of the content store.
+        required: true
+        schema:
+          type: string
+        examples:
+          UUID of the content store:
+            description: UUID of the content store
+            value: 2613c9d6-a179-4c79-b6d2-1618a53fbc64
+      - name: filterValue
+        in: query
+        description: "A filter of the form `property<operator>value`. Supported operators\
+          \ are `=`, `==`, `<`, `>`, `<=`, and `>=`. Repeat the parameter for more\
+          \ filters; an item must match every filter. At least one filter is required,\
+          \ and no filter can be blank."
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+        examples:
+          Filter by publication date:
+            description: Filter by publication date
+            value: publicationDate<2026-11-19T00:00:00Z
+      - name: sortBy
+        in: query
+        description: The field or the statistics key to sort the matching items on
+          before `count` applies. The same properties as in `filterValue` are allowed.
+        schema:
+          type: string
+        example: recent_view
+      - name: sortOrder
+        in: query
+        description: The sort order of the matching items.
+        schema:
+          type: string
+          default: asc
+          enum:
+          - asc
+          - desc
+          - ascending
+          - descending
+      - name: recentHours
+        in: query
+        description: "The number of hours for the `recent_` statistics keys. 0 adds\
+          \ no `recent_` statistics, and a filter or a sort on a `recent_` key then\
+          \ fails. A whole number."
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          example: 168
+      - name: count
+        in: query
+        description: "The maximum number of items to delete, after the sort. 0 deletes\
+          \ all matching items. A count needs a `sortBy`. A whole number."
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          example: 2000
+      responses:
+        "200":
+          description: Returns the number of matching items and the number of deleted
+            items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItemsDeleteResultBean"
+              examples:
+                Response body:
+                  description: Response body
+                  value: |
+                    {
+                      "matched": 5120,
+                      "deleted": 2000
+                    }
+        "400":
+          description: "The request has no filter, a filter without exactly one operator,\
+            \ a filter or a sort on an unknown property, a date that is not valid,\
+            \ an unknown sort order, a count without a sort, or a count or recentHours\
+            \ that is not a whole number of 0 or more."
+        "401":
+          description: Authentication failed (unauthorized).
+        "403":
+          description: Authorization failed (incorrect permissions).
+        "404":
+          description: The content store doesn't exist.
+        "503":
+          description: The server is too busy to handle the request.
+      security:
+      - oauth2:
+        - read:content_stores
         - write:content_stores
   /contentStores:
     get:
@@ -2956,6 +3165,7 @@ paths:
           In addition, the ONNX model _can_ use one or more of the following input names:
           * `profile` (float[]): the profile feature vector, based on the `propertyIds` and `featureNames` of the model
             * If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
+            * A numeric feature (a name without `=`) that the profile has no value for is `NaN` (a missing value). A one-hot feature (a name with `=`, for example `browsername=chrome`) that the profile does not have is `0`.
           * `dialogue_ids` (str[]): the ID of the dialogue that each variant belongs to. A single model can be used by several dialogues, in which case the candidate variants of all of them are passed in one `variant_ids` list, and this input tells them apart. A variant whose dialogue cannot be resolved is passed as an empty string.
           * `views` (int64[]): the total number of view events for the variant
           * `clicks` (int64[]): the total number of click events for the variant
@@ -2984,6 +3194,7 @@ paths:
           * `current_item` (str): the id of the current item
           * `profile` (float[]): the profile feature vector, based on the `propertyIds` and `featureNames` of the model
           ** If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
+          ** A numeric feature (a name without `=`) that the profile has no value for is `NaN` (a missing value). The platform sends it to the recommender as `null`. A one-hot feature (a name with `=`) that the profile does not have is `0`.
           * `last_order_date` (int64): the number of hours since the last time the product was ordered by the customer
           * `shoppingcart` (int64): whether the item is currently in the customer’s cart
           * `viewed` (int64): the number of times the item was viewed by the customer
@@ -3023,13 +3234,15 @@ paths:
           The ONNX model _can_ use the following input name:
           * `profile` (float[]): the profile feature vector, based on the `profilePropertyIds` and `featureNames` of the model. This input is optional — if not present, the model is executed without any profile input.
             * If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
+            * A numeric feature (a name without `=`) that the profile has no value for is `NaN` (a missing value; `null` in the response). A one-hot feature (a name with `=`, for example `browsername=chrome`) that the profile does not have is `0`.
 
           The ONNX model can have any number of output names. Each output will be stored as a profile property with the same name on the profile.
 
-          ### SUPPRESSION models
+          ### CONNECTION models
 
-          When creating a model of type `SUPPRESSION`, the `metadata` part _can_ contain the following additional property:
-          - `profilePropertyIds`: The profile property IDs that are used as input features for the model (for example `['age', 'lifetime_value']`). This is only relevant for models that have a `profile` input.
+          When creating a model of type `CONNECTION`, the `metadata` part _can_ contain the following additional property:
+          - `profilePropertyIds`: The profile property IDs that the platform reads for the model (for example `['age', 'lifetime_value']`): the input features of a `profile` input, and the values in `profileInputs` of the response. A model without a `profile` input can also have them.
+          - `outcomeValuePropertyId`: The ID of the profile property that holds the conversion value of the model (for example `lifetime_value`). The platform gives the numeric value of the property to the `conversion_values` input, once for each goal. A model with a `conversion_values` input needs this property. The property must exist and must be neither indexed nor an ID property. Only a `CONNECTION` model accepts it; otherwise the request gets a 400.
 
           Once the model is sufficiently trained, the `featureNames` can be extracted (from a [`DictVectorizer`](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.DictVectorizer.html)) and used to update the model metadata.<br/>
           The `featureNames` must be defined in the following format and is only required when the ONNX model has a `profile` input:
@@ -3044,17 +3257,41 @@ paths:
           }
           ```
 
-          A `SUPPRESSION` model decides whether a profile should be suppressed (for example, excluded from an audience export).
+          A `CONNECTION` model runs during a segment profile export or a profile retrieval: a connection calls `GET /segments/{segmentId}/profiles` or `GET /profiles/{profileId}` with one or more `modelId` parameters, and the platform executes each model for each profile. It returns one entry in `modelExecutions` for each model that ran, with the `modelId`, the `modelHash` of the ONNX file that ran, the `decisionId` (see below), the values that it gave to the inputs (`inputs`) and the outputs (`outputs`). For a model with `profilePropertyIds`, `profileInputs` gives the profile values by feature key, in the format of the model input of a view event: for example `{"age": 34, "interests=politics": 1}`. The model does not need a `profile` input for this. It holds only the properties that the profile has, and for a select or email property each value of the profile, also a value that is not a feature of the model. Set `profilePropertyIds` to all candidate properties, not only the properties that the current model uses: the values of an exploration-only model can then train a later model. A numeric property with no value that parses is left out too. In `inputs`, the `profile` input holds `null` for each such feature, because the model reads it as `NaN`. The platform does not store them, except the decision of a model with a `chosen_goals` output (see below). A `CONNECTION` model can choose the goal that a profile is sent to (next best channel), but it can also be another model, for example a propensity model that returns a score.
 
           #### ONNX model requirements
-          The ONNX model _can_ use the following input names (all optional):
-          * `profile` (float[]): the profile feature vector, based on the `profilePropertyIds` and `featureNames` of the model. If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
-          * `platform` (str): the platform the profile is being evaluated for, as defined by the model's plugin (for example, `google_ads`).
-          * `campaign_id` (str): the external identifier of the campaign the suppression decision applies to (for example, `summer_sale_2026`).
+          All inputs are optional. Each input must be a 1D tensor, except `random_value`. The platform fills these inputs:
+          * `eligible_goals` (str[]): the IDs of the goals that have the model in their `models` array and that the profile is eligible for, in the format `<connectionId>_<goalId>`, followed by the fixed goal `suppress`. The platform always adds `suppress` as the last element. A model chooses `suppress` to send the profile to no goal. When a model has an `eligible_goals` input and the profile is eligible for no other goal, the model does not run for that profile.
+          * `goal_plugin_ids` (str[]): the `pluginId` of each goal, in the order of `eligible_goals`. `""` when the goal has no plugin ID, and for `suppress`. Needs an `eligible_goals` input.
+          * `goal_channel_types` (str[]): the `channelType` of each goal, in the order of `eligible_goals`. `""` when the goal has no channel type, and for `suppress`. Needs an `eligible_goals` input.
+          * `activation_costs` (float[]): the `cost` of the entry of the model in the `models` array of each goal, in the order of `eligible_goals`. `NaN` when the entry has no cost (`null` in the response). The cost of `suppress` is always `0`. The platform rounds a cost to four decimals. Needs an `eligible_goals` input.
+          * `profile` (float[]): the profile feature vector, based on the `profilePropertyIds` and `featureNames` of the model. If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`. A numeric feature (a name without `=`) that the profile has no value for is `NaN` (`null` in the response). A one-hot feature (a name with `=`) that the profile does not have is `0`.
+          * `conversion_values` (float[n]): the conversion value for each goal, in the order of `eligible_goals`. Each element holds the first value of the profile property in `outcomeValuePropertyId` that parses as a finite number. The element of `suppress` has the same value as the other elements. For example, a property value of 3.14 and the goals `["a", "b", "c"]` give `[3.14, 3.14, 3.14, 3.14]`, because the platform adds `suppress`. Each element is `NaN` when the profile has no such value (`null` in the response). A model with a `conversion_values` input needs the `outcomeValuePropertyId` and an `eligible_goals` input.
+          * `random_value` (float): a number from 0 up to, but not including, 1. The platform calculates it from the model ID, the profile ID and the current UTC hour. It is the same for one profile in one model during one UTC hour. Another model gives another value. It is the first 24 bits of the `decisionId` of the run, divided by 2^24. The input must be a scalar (shape `[]`), not an array. In the response, its value is one number.
 
-          The ONNX model must define the following output names:
-          * `suppress` (bool, required): whether the profile should be suppressed.
-          * `re_evaluate_after` (int64, optional): the number of hours after which the suppression decision should be re-evaluated. Defaults to `0`.
+          The model must not have an input with another name. A request with such a model gets a 400 that lists the known input names.
+
+          The ONNX model must have at least one output. Each output must be a tensor with at most one dimension. This output name has a fixed meaning:
+          * `chosen_goals` (str[], optional): the IDs of the goals that the model chose, each one a value of the `eligible_goals` input. A next best channel model returns one ID. When the model returns `suppress` alone, the profile goes to no goal. When it returns `suppress` and another goal, the profile still goes to the other goal. Needs an `eligible_goals` input.
+
+          Other output names are free. Their names are a contract between the model and the connection that reads them (for example a float `score` output).
+
+          #### Decisions (`outcomeId`)
+          A `CONNECTION` model can have an `outcomeId`: the ID of the Outcome that measures its decisions. Only a `CONNECTION` model accepts an `outcomeId`, and the Outcome must exist; otherwise the request gets a 400. When the model has a `chosen_goals` output, the platform stores the chosen goals on the profile, in the property `_<modelId>_decisions`:
+
+          ```json
+          {"chosen_goals": ["<connectionId>_<goalId>"], "recalculateAfter": "2026-12-10T14:00:00Z", "modelHash": "9f1c...", "decisionId": "c0db665acdf6a7f3"}
+          ```
+
+          `recalculateAfter` is the moment of the run plus the `attributionWindowHours` of the Outcome, or 30 days when the model has no `outcomeId` or the Outcome has no window. Until that moment, the platform does not run the model again for the profile: `modelExecutions` gives the stored `chosen_goals` with `fromDecision: true`. The model runs again earlier when it gets a new ONNX file, or when the profile is no longer eligible for a chosen goal.
+
+          A `CONNECTION` model gives each decision a `decisionId`: 16 lowercase hexadecimal characters. The run that makes the decision and each reuse of it (`fromDecision: true`) return the same `decisionId`, so a consumer can link the events of one decision. The platform derives the `decisionId` from the model ID, the profile ID and the UTC hour of the run. Two runs for the same model and profile in the same UTC hour get the same `decisionId`. Key on the `decisionId` together with the `modelHash` and the moment of the run. The `decisionId` is left out for a `CONTINUOUS` model, for a failed run, and for a reuse of a decision that was stored before the platform stored this ID.
+
+          One limit applies to the goal decision. Goals of different connections that have the same model in their `models` array compete for the same profiles: give goals that must not compete different models.
+
+          A run that fails or times out gives an entry with an `error` (`TIMEOUT` or `FAILED`) and empty `inputs` and `outputs`. Do not read such an entry as a decision. When a model is removed or changed during the request, the request stops: a profile retrieval answers 409, and a segment profile export ends with an `error` object (code `MODEL_CHANGED`) after the `profiles` array. Retry the request. Add `modelInputs=false` to leave the `inputs` out of each entry.
+
+          A `CONTINUOUS` model can also run with the `modelId` parameter of a segment profile export or a profile retrieval. It then returns its outputs in `modelExecutions` and writes nothing to the profile. A `CONTINUOUS` model with a `segmentId` runs only for the members of that segment; for another profile it is absent from `modelExecutions`.
         content:
           multipart/form-data:
             schema:
@@ -3172,8 +3409,8 @@ paths:
                       "tags" : [ ],
                       "type" : "CONTINUOUS"
                     }
-                Response body with ONNX model (SUPPRESSION):
-                  description: Response body with ONNX model (SUPPRESSION)
+                Response body with ONNX model (CONNECTION):
+                  description: Response body with ONNX model (CONNECTION)
                   value: |
                     {
                       "creationDate" : "2025-05-01T08:16:00.458Z",
@@ -3190,11 +3427,11 @@ paths:
                       },
                       "modelHash" : "7a1b3c5d9e2f48a6b0c1d2e3f4a5b6c7",
                       "modelUrl" : "/rest/v2/models/aa2c7614-4456-4ca8-83d3-17f768b5ca77/model",
-                      "name" : "Suppression model with onnx model set",
+                      "name" : "Next best channel model with onnx model set",
                       "parameters" : [ ],
                       "profilePropertyIds" : [ "age", "lifetime_value", "purchase_frequency" ],
                       "tags" : [ ],
-                      "type" : "SUPPRESSION"
+                      "type" : "CONNECTION"
                     }
                 Response body without ONNX model (GENERAL):
                   description: Response body without ONNX model (GENERAL)
@@ -3396,8 +3633,8 @@ paths:
                       "tags" : [ ],
                       "type" : "CONTINUOUS"
                     }
-                Response body (SUPPRESSION):
-                  description: Response body (SUPPRESSION)
+                Response body (CONNECTION):
+                  description: Response body (CONNECTION)
                   value: |
                     {
                       "creationDate" : "2025-05-01T08:16:00.458Z",
@@ -3414,11 +3651,11 @@ paths:
                       },
                       "modelHash" : "7a1b3c5d9e2f48a6b0c1d2e3f4a5b6c7",
                       "modelUrl" : "/rest/v2/models/aa2c7614-4456-4ca8-83d3-17f768b5ca77/model",
-                      "name" : "Suppression model with onnx model set",
+                      "name" : "Next best channel model with onnx model set",
                       "parameters" : [ ],
                       "profilePropertyIds" : [ "age", "lifetime_value", "purchase_frequency" ],
                       "tags" : [ ],
-                      "type" : "SUPPRESSION"
+                      "type" : "CONNECTION"
                     }
         "401":
           description: Authentication failed (unauthorized).
@@ -3485,6 +3722,7 @@ paths:
           In addition, the ONNX model _can_ use one or more of the following input names:
           * `profile` (float[]): the profile feature vector, based on the `propertyIds` and `featureNames` of the model
             * If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
+            * A numeric feature (a name without `=`) that the profile has no value for is `NaN` (a missing value). A one-hot feature (a name with `=`, for example `browsername=chrome`) that the profile does not have is `0`.
           * `dialogue_ids` (str[]): the ID of the dialogue that each variant belongs to. A single model can be used by several dialogues, in which case the candidate variants of all of them are passed in one `variant_ids` list, and this input tells them apart. A variant whose dialogue cannot be resolved is passed as an empty string.
           * `views` (int64[]): the total number of view events for the variant
           * `clicks` (int64[]): the total number of click events for the variant
@@ -3513,6 +3751,7 @@ paths:
           * `current_item` (str): the id of the current item
           * `profile` (float[]): the profile feature vector, based on the `propertyIds` and `featureNames` of the model
           ** If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
+          ** A numeric feature (a name without `=`) that the profile has no value for is `NaN` (a missing value). The platform sends it to the recommender as `null`. A one-hot feature (a name with `=`) that the profile does not have is `0`.
           * `last_order_date` (int64): the number of hours since the last time the product was ordered by the customer
           * `shoppingcart` (int64): whether the item is currently in the customer’s cart
           * `viewed` (int64): the number of times the item was viewed by the customer
@@ -3552,13 +3791,15 @@ paths:
           The ONNX model _can_ use the following input name:
           * `profile` (float[]): the profile feature vector, based on the `profilePropertyIds` and `featureNames` of the model. This input is optional — if not present, the model is executed without any profile input.
             * If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
+            * A numeric feature (a name without `=`) that the profile has no value for is `NaN` (a missing value; `null` in the response). A one-hot feature (a name with `=`, for example `browsername=chrome`) that the profile does not have is `0`.
 
           The ONNX model can have any number of output names. Each output will be stored as a profile property with the same name on the profile.
 
-          ### SUPPRESSION models
+          ### CONNECTION models
 
-          When updating a model of type `SUPPRESSION`, the `metadata` part _can_ contain the following additional property:
-          - `profilePropertyIds`: The profile property IDs that are used as input features for the model (for example `['age', 'lifetime_value']`). This is only relevant for models that have a `profile` input.
+          When updating a model of type `CONNECTION`, the `metadata` part _can_ contain the following additional property:
+          - `profilePropertyIds`: The profile property IDs that the platform reads for the model (for example `['age', 'lifetime_value']`): the input features of a `profile` input, and the values in `profileInputs` of the response. A model without a `profile` input can also have them.
+          - `outcomeValuePropertyId`: The ID of the profile property that holds the conversion value of the model (for example `lifetime_value`). The platform gives the numeric value of the property to the `conversion_values` input, once for each goal. A model with a `conversion_values` input needs this property. The property must exist and must be neither indexed nor an ID property. Only a `CONNECTION` model accepts it; otherwise the request gets a 400. An update without the field keeps the stored property; an empty value removes it.
 
           Once the model is sufficiently trained, the `featureNames` can be extracted (from a [`DictVectorizer`](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.DictVectorizer.html)) and used to update the model metadata.<br/>
           The `featureNames` must be defined in the following format and is only required when the ONNX model has a `profile` input:
@@ -3573,17 +3814,41 @@ paths:
           }
           ```
 
-          A `SUPPRESSION` model decides whether a profile should be suppressed (for example, excluded from an audience export).
+          A `CONNECTION` model runs during a segment profile export or a profile retrieval: a connection calls `GET /segments/{segmentId}/profiles` or `GET /profiles/{profileId}` with one or more `modelId` parameters, and the platform executes each model for each profile. It returns one entry in `modelExecutions` for each model that ran, with the `modelId`, the `modelHash` of the ONNX file that ran, the `decisionId` (see below), the values that it gave to the inputs (`inputs`) and the outputs (`outputs`). For a model with `profilePropertyIds`, `profileInputs` gives the profile values by feature key, in the format of the model input of a view event: for example `{"age": 34, "interests=politics": 1}`. The model does not need a `profile` input for this. It holds only the properties that the profile has, and for a select or email property each value of the profile, also a value that is not a feature of the model. Set `profilePropertyIds` to all candidate properties, not only the properties that the current model uses: the values of an exploration-only model can then train a later model. A numeric property with no value that parses is left out too. In `inputs`, the `profile` input holds `null` for each such feature, because the model reads it as `NaN`. The platform does not store them, except the decision of a model with a `chosen_goals` output (see below). A `CONNECTION` model can choose the goal that a profile is sent to (next best channel), but it can also be another model, for example a propensity model that returns a score.
 
           #### ONNX model requirements
-          The ONNX model _can_ use the following input names (all optional):
-          * `profile` (float[]): the profile feature vector, based on the `profilePropertyIds` and `featureNames` of the model. If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`.
-          * `platform` (str): the platform the profile is being evaluated for, as defined by the model's plugin (for example, `google_ads`).
-          * `campaign_id` (str): the external identifier of the campaign the suppression decision applies to (for example, `summer_sale_2026`).
+          All inputs are optional. Each input must be a 1D tensor, except `random_value`. The platform fills these inputs:
+          * `eligible_goals` (str[]): the IDs of the goals that have the model in their `models` array and that the profile is eligible for, in the format `<connectionId>_<goalId>`, followed by the fixed goal `suppress`. The platform always adds `suppress` as the last element. A model chooses `suppress` to send the profile to no goal. When a model has an `eligible_goals` input and the profile is eligible for no other goal, the model does not run for that profile.
+          * `goal_plugin_ids` (str[]): the `pluginId` of each goal, in the order of `eligible_goals`. `""` when the goal has no plugin ID, and for `suppress`. Needs an `eligible_goals` input.
+          * `goal_channel_types` (str[]): the `channelType` of each goal, in the order of `eligible_goals`. `""` when the goal has no channel type, and for `suppress`. Needs an `eligible_goals` input.
+          * `activation_costs` (float[]): the `cost` of the entry of the model in the `models` array of each goal, in the order of `eligible_goals`. `NaN` when the entry has no cost (`null` in the response). The cost of `suppress` is always `0`. The platform rounds a cost to four decimals. Needs an `eligible_goals` input.
+          * `profile` (float[]): the profile feature vector, based on the `profilePropertyIds` and `featureNames` of the model. If the model contains a `profile` input name, then the length of the input array should be equal to the length of the `featureNames`. A numeric feature (a name without `=`) that the profile has no value for is `NaN` (`null` in the response). A one-hot feature (a name with `=`) that the profile does not have is `0`.
+          * `conversion_values` (float[n]): the conversion value for each goal, in the order of `eligible_goals`. Each element holds the first value of the profile property in `outcomeValuePropertyId` that parses as a finite number. The element of `suppress` has the same value as the other elements. For example, a property value of 3.14 and the goals `["a", "b", "c"]` give `[3.14, 3.14, 3.14, 3.14]`, because the platform adds `suppress`. Each element is `NaN` when the profile has no such value (`null` in the response). A model with a `conversion_values` input needs the `outcomeValuePropertyId` and an `eligible_goals` input.
+          * `random_value` (float): a number from 0 up to, but not including, 1. The platform calculates it from the model ID, the profile ID and the current UTC hour. It is the same for one profile in one model during one UTC hour. Another model gives another value. It is the first 24 bits of the `decisionId` of the run, divided by 2^24. The input must be a scalar (shape `[]`), not an array. In the response, its value is one number.
 
-          The ONNX model must define the following output names:
-          * `suppress` (bool, required): whether the profile should be suppressed.
-          * `re_evaluate_after` (int64, optional): the number of hours after which the suppression decision should be re-evaluated. Defaults to `0`.
+          The model must not have an input with another name. A request with such a model gets a 400 that lists the known input names.
+
+          The ONNX model must have at least one output. Each output must be a tensor with at most one dimension. This output name has a fixed meaning:
+          * `chosen_goals` (str[], optional): the IDs of the goals that the model chose, each one a value of the `eligible_goals` input. A next best channel model returns one ID. When the model returns `suppress` alone, the profile goes to no goal. When it returns `suppress` and another goal, the profile still goes to the other goal. Needs an `eligible_goals` input.
+
+          Other output names are free. Their names are a contract between the model and the connection that reads them (for example a float `score` output).
+
+          #### Decisions (`outcomeId`)
+          A `CONNECTION` model can have an `outcomeId`: the ID of the Outcome that measures its decisions. Only a `CONNECTION` model accepts an `outcomeId`, and the Outcome must exist; otherwise the request gets a 400. An update without the `outcomeId` field keeps the stored Outcome; an empty `outcomeId` removes it. When the model has a `chosen_goals` output, the platform stores the chosen goals on the profile, in the property `_<modelId>_decisions`:
+
+          ```json
+          {"chosen_goals": ["<connectionId>_<goalId>"], "recalculateAfter": "2026-12-10T14:00:00Z", "modelHash": "9f1c...", "decisionId": "c0db665acdf6a7f3"}
+          ```
+
+          `recalculateAfter` is the moment of the run plus the `attributionWindowHours` of the Outcome, or 30 days when the model has no `outcomeId` or the Outcome has no window. Until that moment, the platform does not run the model again for the profile: `modelExecutions` gives the stored `chosen_goals` with `fromDecision: true`. The model runs again earlier when it gets a new ONNX file, or when the profile is no longer eligible for a chosen goal.
+
+          A `CONNECTION` model gives each decision a `decisionId`: 16 lowercase hexadecimal characters. The run that makes the decision and each reuse of it (`fromDecision: true`) return the same `decisionId`, so a consumer can link the events of one decision. The platform derives the `decisionId` from the model ID, the profile ID and the UTC hour of the run. Two runs for the same model and profile in the same UTC hour get the same `decisionId`. Key on the `decisionId` together with the `modelHash` and the moment of the run. The `decisionId` is left out for a `CONTINUOUS` model, for a failed run, and for a reuse of a decision that was stored before the platform stored this ID.
+
+          One limit applies to the goal decision. Goals of different connections that have the same model in their `models` array compete for the same profiles: give goals that must not compete different models.
+
+          A run that fails or times out gives an entry with an `error` (`TIMEOUT` or `FAILED`) and empty `inputs` and `outputs`. Do not read such an entry as a decision. When a model is removed or changed during the request, the request stops: a profile retrieval answers 409, and a segment profile export ends with an `error` object (code `MODEL_CHANGED`) after the `profiles` array. Retry the request. Add `modelInputs=false` to leave the `inputs` out of each entry.
+
+          A `CONTINUOUS` model can also run with the `modelId` parameter of a segment profile export or a profile retrieval. It then returns its outputs in `modelExecutions` and writes nothing to the profile. A `CONTINUOUS` model with a `segmentId` runs only for the members of that segment; for another profile it is absent from `modelExecutions`.
         content:
           multipart/form-data:
             schema:
@@ -3701,8 +3966,8 @@ paths:
                       "tags" : [ ],
                       "type" : "CONTINUOUS"
                     }
-                Response body with ONNX model (SUPPRESSION):
-                  description: Response body with ONNX model (SUPPRESSION)
+                Response body with ONNX model (CONNECTION):
+                  description: Response body with ONNX model (CONNECTION)
                   value: |
                     {
                       "creationDate" : "2025-05-01T08:16:00.458Z",
@@ -3719,11 +3984,11 @@ paths:
                       },
                       "modelHash" : "7a1b3c5d9e2f48a6b0c1d2e3f4a5b6c7",
                       "modelUrl" : "/rest/v2/models/aa2c7614-4456-4ca8-83d3-17f768b5ca77/model",
-                      "name" : "Suppression model with onnx model set",
+                      "name" : "Next best channel model with onnx model set",
                       "parameters" : [ ],
                       "profilePropertyIds" : [ "age", "lifetime_value", "purchase_frequency" ],
                       "tags" : [ ],
-                      "type" : "SUPPRESSION"
+                      "type" : "CONNECTION"
                     }
                 Response body without ONNX model (GENERAL):
                   description: Response body without ONNX model (GENERAL)
@@ -6429,6 +6694,47 @@ paths:
             type: string
             default: ""
         example: profile.segments
+      - name: modelId
+        in: query
+        description: "The ID of a model of type CONNECTION or CONTINUOUS. Repeat the\
+          \ parameter for more models (at most 5). The platform executes each model\
+          \ for the profile and returns the results in `modelExecutions`, in the same\
+          \ structure as the segment profile export: for each model that ran, the\
+          \ `modelId`, the `modelHash` of the ONNX file that ran, and the `inputs`\
+          \ and `outputs` by name. A numeric feature of the `profile` input that the\
+          \ profile has no value for is null (`NaN` in the model). A failed run gives\
+          \ an entry with an `error` (`TIMEOUT` or `FAILED`) and empty `inputs` and\
+          \ `outputs`. A model that must not run for the profile (the profile is eligible\
+          \ for no goal of the model) has no entry. The platform adds the fixed goal\
+          \ `suppress` as the last goal of the model, with a cost of 0. A model chooses\
+          \ it to send the profile to no goal. A model that was removed or changed\
+          \ during the request gives a 409: retry the request. A CONNECTION model\
+          \ with a `chosen_goals` output stores and reuses its decision as in the\
+          \ segment profile export (`fromDecision`, `recalculateAfter`). The goals\
+          \ of the model are the active goals of the active connections that have\
+          \ the model in their `models` array. With a `modelId`, the response returns\
+          \ as little as possible: no properties unless the request has a `profileProperty`\
+          \ parameter, no segments unless the request has the `profile.segments` expand\
+          \ option, and no permissions unless the request has the `profile.permissions.exceptions`\
+          \ expand option. An unknown model, a model of another type, a model with\
+          \ an input that the platform cannot fill, a model that reads a property\
+          \ that the caller must not get, or more than 5 IDs gives a 400 with the\
+          \ reason. Only available in the V2 API."
+        schema:
+          type: array
+          items:
+            type: string
+        example: 3b2747cb-4228-44b0-9ab6-314906a74ed9
+      - name: modelInputs
+        in: query
+        description: "Set to false to leave the `inputs` out of each entry of `modelExecutions`.\
+          \ The `profile` input holds the full feature vector, so this makes the response\
+          \ much smaller when the client only needs the `outputs`. Only used with\
+          \ a `modelId`. Only available in the V2 API."
+        schema:
+          type: boolean
+          default: true
+        example: false
       responses:
         "200":
           description: Returns the specified profile.
@@ -6559,12 +6865,19 @@ paths:
                         }
                       ]
                     }
+        "400":
+          description: "A model of the modelId parameter cannot execute, or the model\
+            \ or one of its goals uses a property that the caller must not get. The\
+            \ body tells the reason."
         "401":
           description: Authentication failed (unauthorized).
         "404":
           description: The specified profile doesn't exist.
         "408":
           description: Request timed out.
+        "409":
+          description: A model of the modelId parameter was removed or changed during
+            the request. The body tells the reason. Retry the request.
         "503":
           description: The server is too busy to handle the request.
       security:
@@ -6830,6 +7143,76 @@ paths:
           type: integer
           format: int32
         example: 32
+      - name: modelId
+        in: query
+        description: "The ID of a model of type CONNECTION or CONTINUOUS. Repeat the\
+          \ parameter for more models (at most 5). The platform executes each model\
+          \ for each profile and adds the results to `modelExecutions` in the profile:\
+          \ an array with, for each model that ran and in the order of the parameters,\
+          \ the `modelId`, the `modelHash` of the ONNX file that ran (it changes when\
+          \ the model gets a new ONNX file), the `inputs` that the platform gave to\
+          \ the model and the `outputs` of the model, each by ONNX name. Each value\
+          \ is an array, because each input and output is a 1D tensor, except `random_value`:\
+          \ that input is a scalar, so its value is one number. The `profile` input\
+          \ is the full feature vector, in the order of the feature names. A numeric\
+          \ feature that the profile has no value for is null in the response (`NaN`\
+          \ in the model); a one-hot feature that the profile does not have is 0.\
+          \ The platform fills the model inputs: the goals of the model that the profile\
+          \ is eligible for (`eligible_goals`, `goal_plugin_ids`, `goal_channel_types`,\
+          \ `activation_costs`; a missing activation cost is null), the conversion\
+          \ value of each goal (`conversion_values`, from the profile property `outcomeValuePropertyId`\
+          \ of the model; a missing value is null), the feature vector (`profile`)\
+          \ and a number from 0 up to 1 (`random_value`). The platform adds the fixed\
+          \ goal `suppress` as the last goal: a model chooses it to send the profile\
+          \ to no goal. The goals of a model are the goals that have the model in\
+          \ their `models` array. A CONNECTION model with a `chosen_goals` output\
+          \ stores the `chosen_goals` on the profile, in the property `_<modelId>_decisions`,\
+          \ for the attribution window of the Outcome of the model (30 days when the\
+          \ model has no `outcomeId` or the Outcome has none). The same write sets\
+          \ the date-time profile property `_<modelId>_recalculate_after` to `recalculateAfter`,\
+          \ so a segment can filter on the end of the window. After a new ONNX file,\
+          \ the property keeps the future moment of the old decision until that moment\
+          \ passes, and a filter rounds the moment down to the hour, so a filter up\
+          \ to now can select a profile up to 59 minutes before its decision ends.\
+          \ While that decision is valid, the model does not run for the profile:\
+          \ the entry then has `fromDecision: true`, the `chosen_goals` of the decision\
+          \ in `outputs`, and empty `inputs`. The model runs again when the window\
+          \ ended, when the model has a new ONNX file, or when the profile is no longer\
+          \ eligible for a chosen goal. `recalculateAfter` gives the end of the window.\
+          \ A model is absent from `modelExecutions` when it must not run for the\
+          \ profile: the model has an `eligible_goals` input and the profile is eligible\
+          \ for no goal other than `suppress`. A run that failed or timed out gives\
+          \ an entry with an `error` (`TIMEOUT` or `FAILED`) and empty `inputs` and\
+          \ `outputs`; do not read it as a decision. When a model is removed or changed\
+          \ during the export, the export stops: the response (status 200, because\
+          \ the export already started) ends with an `error` object with the code\
+          \ `MODEL_CHANGED` after the `profiles` array, and holds only part of the\
+          \ profiles. Retry the request. Goals of different connections that have\
+          \ the same model compete for the same profiles; give goals that must not\
+          \ compete different models. An unknown model, a model of another type, a\
+          \ model with an input that the platform cannot fill, a model that reads\
+          \ a property that the caller must not get, or a model with a goal that requires\
+          \ such a property or uses a segment that filters on it gives a 400 with\
+          \ the reason. A goal export does not mark a profile as sent to the audience\
+          \ (`autoCommit`) when a model run failed, or when the model of the goal\
+          \ did not choose the goal for the profile; the next delta export then selects\
+          \ the profile again. Only available in the V2 API."
+        schema:
+          type: array
+          items:
+            type: string
+        example: model1
+      - name: modelInputs
+        in: query
+        description: "Set to false to leave the `inputs` out of each entry of `modelExecutions`.\
+          \ The `profile` input holds the full feature vector for each profile, so\
+          \ this makes the export much smaller when the client only needs the `outputs`.\
+          \ Only used with a `modelId`. Also available on the PUT export endpoints.\
+          \ Only available in the V2 API."
+        schema:
+          type: boolean
+          default: true
+        example: false
       responses:
         "200":
           description: "Returns the profiles of the given segment in a streaming fashion\
@@ -9000,8 +9383,22 @@ components:
     AuditEntryBean:
       type: object
       properties:
+        actorType:
+          type: string
+          description: The type of actor that performed the operation. USER is a person.
+            APPLICATION is an OAuth application. SYSTEM is a BlueConic internal process.
+            Absent for an event from before BlueConic stored the actor type.
+          enum:
+          - USER
+          - APPLICATION
+          - SYSTEM
         application:
           type: string
+        clientId:
+          type: string
+          description: "The client id of the OAuth application that performed the\
+            \ operation. Absent when the operation did not use an OAuth application,\
+            \ for example in a browser session."
         date:
           type: string
           format: date-time
@@ -9016,6 +9413,7 @@ components:
           - DIALOGUE
           - LISTENER
           - CONNECTION
+          - CONNECTION_GOAL
           - VARIANT
           - SEGMENT
           - PROFILE_PROPERTY
@@ -9085,7 +9483,7 @@ components:
           - RUN_STOPPED
           - KERNEL_KILLED
           - PACKAGE_INSTALL
-        username:
+        userName:
           type: string
       required:
       - date
@@ -9318,6 +9716,23 @@ components:
           type: array
           items:
             type: string
+    ContentItemsDeleteResultBean:
+      type: object
+      description: The result of a delete of content store items by filter.
+      properties:
+        deleted:
+          type: integer
+          format: int32
+          description: The number of deleted items. It is lower than `matched` when
+            `count` limits the delete.
+          example: 2000
+          readOnly: true
+        matched:
+          type: integer
+          format: int32
+          description: The number of items that match the filters.
+          example: 5120
+          readOnly: true
     contentStores:
       type: object
       properties:
@@ -9701,7 +10116,9 @@ components:
             example: Address
         targetChannels:
           type: array
-          description: Target channels for this dialogue.
+          description: "Target channels for this dialogue. The server stores the channels\
+            \ per variant. A read returns the channels of all variants. On input,\
+            \ these channels apply to each variant that has no channels of its own."
           items:
             $ref: "#/components/schemas/targetChannels"
         variants:
@@ -9837,7 +10254,9 @@ components:
             example: Address
         targetChannels:
           type: array
-          description: Target channels for this dialogue.
+          description: "Target channels for this dialogue. The server stores the channels\
+            \ per variant. A read returns the channels of all variants. On input,\
+            \ these channels apply to each variant that has no channels of its own."
           items:
             $ref: "#/components/schemas/targetChannels"
         variants:
@@ -10366,12 +10785,12 @@ components:
               type: array
               description: "The features that are used in the model. Only required\
                 \ for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or\
-                \ `SUPPRESSION` and when an ONNX model is provided."
+                \ `CONNECTION` and when an ONNX model is provided."
               items:
                 type: string
                 description: "The features that are used in the model. Only required\
                   \ for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-                  \ or `SUPPRESSION` and when an ONNX model is provided."
+                  \ or `CONNECTION` and when an ONNX model is provided."
             id:
               type: string
               description: The object ID.
@@ -10398,6 +10817,25 @@ components:
             name:
               type: string
               description: The object name.
+            outcomeId:
+              type: string
+              description: "The ID of the Outcome that measures the decisions of the\
+                \ model. Only allowed for models of type `CONNECTION`. The attribution\
+                \ window of the Outcome decides how long the goals that the model\
+                \ chose for a profile stay valid: the platform stores them on the\
+                \ profile and does not run the model again for that profile until\
+                \ the window ends. The window is 30 days when the model has no Outcome\
+                \ or the Outcome has none. An update without this field keeps the\
+                \ stored Outcome; an empty value removes it."
+            outcomeValuePropertyId:
+              type: string
+              description: "The ID of the profile property that holds the conversion\
+                \ value. Only allowed for models of type `CONNECTION`. The property\
+                \ must exist, and must be neither indexed nor an ID property. The\
+                \ platform gives the numeric value of the property to the `conversion_values`\
+                \ input of the model, once for each goal, so a model with a `conversion_values`\
+                \ input needs this field. An update without this field keeps the stored\
+                \ property; an empty value removes it."
             parameters:
               type: array
               description: "The parameters of the object, containing optional key/values\
@@ -10408,12 +10846,12 @@ components:
               type: array
               description: "The profile properties that are used in the model. Only\
                 \ required for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-                \ or `SUPPRESSION`."
+                \ or `CONNECTION`."
               items:
                 type: string
                 description: "The profile properties that are used in the model. Only\
                   \ required for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-                  \ or `SUPPRESSION`."
+                  \ or `CONNECTION`."
             segmentId:
               type: string
               description: The segment ID this model is designated for (can be empty
@@ -10435,13 +10873,13 @@ components:
             type:
               type: string
               description: "The type of the model. Must be one of the allowed model\
-                \ types `GENERAL`, `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `SUPPRESSION`."
+                \ types `GENERAL`, `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `CONNECTION`."
               enum:
               - GENERAL
               - DIALOGUE
               - RECOMMENDATION
               - CONTINUOUS
-              - SUPPRESSION
+              - CONNECTION
           required:
           - type
         model:
@@ -10489,12 +10927,12 @@ components:
         featureNames:
           type: array
           description: "The features that are used in the model. Only required for\
-            \ models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `SUPPRESSION`\
+            \ models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `CONNECTION`\
             \ and when an ONNX model is provided."
           items:
             type: string
             description: "The features that are used in the model. Only required for\
-              \ models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `SUPPRESSION`\
+              \ models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `CONNECTION`\
               \ and when an ONNX model is provided."
         id:
           type: string
@@ -10522,6 +10960,25 @@ components:
         name:
           type: string
           description: The object name.
+        outcomeId:
+          type: string
+          description: "The ID of the Outcome that measures the decisions of the model.\
+            \ Only allowed for models of type `CONNECTION`. The attribution window\
+            \ of the Outcome decides how long the goals that the model chose for a\
+            \ profile stay valid: the platform stores them on the profile and does\
+            \ not run the model again for that profile until the window ends. The\
+            \ window is 30 days when the model has no Outcome or the Outcome has none.\
+            \ An update without this field keeps the stored Outcome; an empty value\
+            \ removes it."
+        outcomeValuePropertyId:
+          type: string
+          description: "The ID of the profile property that holds the conversion value.\
+            \ Only allowed for models of type `CONNECTION`. The property must exist,\
+            \ and must be neither indexed nor an ID property. The platform gives the\
+            \ numeric value of the property to the `conversion_values` input of the\
+            \ model, once for each goal, so a model with a `conversion_values` input\
+            \ needs this field. An update without this field keeps the stored property;\
+            \ an empty value removes it."
         parameters:
           type: array
           description: "The parameters of the object, containing optional key/values\
@@ -10531,12 +10988,12 @@ components:
         profilePropertyIds:
           type: array
           description: "The profile properties that are used in the model. Only required\
-            \ for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `SUPPRESSION`."
+            \ for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `CONNECTION`."
           items:
             type: string
             description: "The profile properties that are used in the model. Only\
               \ required for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-              \ or `SUPPRESSION`."
+              \ or `CONNECTION`."
         segmentId:
           type: string
           description: The segment ID this model is designated for (can be empty if
@@ -10558,13 +11015,13 @@ components:
         type:
           type: string
           description: "The type of the model. Must be one of the allowed model types\
-            \ `GENERAL`, `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `SUPPRESSION`."
+            \ `GENERAL`, `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `CONNECTION`."
           enum:
           - GENERAL
           - DIALOGUE
           - RECOMMENDATION
           - CONTINUOUS
-          - SUPPRESSION
+          - CONNECTION
       required:
       - type
     models:
@@ -10635,12 +11092,12 @@ components:
               type: array
               description: "The features that are used in the model. Only required\
                 \ for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or\
-                \ `SUPPRESSION` and when an ONNX model is provided."
+                \ `CONNECTION` and when an ONNX model is provided."
               items:
                 type: string
                 description: "The features that are used in the model. Only required\
                   \ for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-                  \ or `SUPPRESSION` and when an ONNX model is provided."
+                  \ or `CONNECTION` and when an ONNX model is provided."
             id:
               type: string
               description: The object ID.
@@ -10667,6 +11124,25 @@ components:
             name:
               type: string
               description: The object name.
+            outcomeId:
+              type: string
+              description: "The ID of the Outcome that measures the decisions of the\
+                \ model. Only allowed for models of type `CONNECTION`. The attribution\
+                \ window of the Outcome decides how long the goals that the model\
+                \ chose for a profile stay valid: the platform stores them on the\
+                \ profile and does not run the model again for that profile until\
+                \ the window ends. The window is 30 days when the model has no Outcome\
+                \ or the Outcome has none. An update without this field keeps the\
+                \ stored Outcome; an empty value removes it."
+            outcomeValuePropertyId:
+              type: string
+              description: "The ID of the profile property that holds the conversion\
+                \ value. Only allowed for models of type `CONNECTION`. The property\
+                \ must exist, and must be neither indexed nor an ID property. The\
+                \ platform gives the numeric value of the property to the `conversion_values`\
+                \ input of the model, once for each goal, so a model with a `conversion_values`\
+                \ input needs this field. An update without this field keeps the stored\
+                \ property; an empty value removes it."
             parameters:
               type: array
               description: "The parameters of the object, containing optional key/values\
@@ -10677,12 +11153,12 @@ components:
               type: array
               description: "The profile properties that are used in the model. Only\
                 \ required for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-                \ or `SUPPRESSION`."
+                \ or `CONNECTION`."
               items:
                 type: string
                 description: "The profile properties that are used in the model. Only\
                   \ required for models of type `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS`\
-                  \ or `SUPPRESSION`."
+                  \ or `CONNECTION`."
             segmentId:
               type: string
               description: The segment ID this model is designated for (can be empty
@@ -10704,13 +11180,13 @@ components:
             type:
               type: string
               description: "The type of the model. Must be one of the allowed model\
-                \ types `GENERAL`, `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `SUPPRESSION`."
+                \ types `GENERAL`, `DIALOGUE`, `RECOMMENDATION`, `CONTINUOUS` or `CONNECTION`."
               enum:
               - GENERAL
               - DIALOGUE
               - RECOMMENDATION
               - CONTINUOUS
-              - SUPPRESSION
+              - CONNECTION
           required:
           - type
         model:
@@ -11532,6 +12008,114 @@ components:
           format: int32
           description: The total number of results.
           readOnly: true
+    ModelExecution:
+      type: object
+      description: One execution of a CONNECTION or CONTINUOUS model for this profile.
+      properties:
+        modelId:
+          type: string
+          description: The ID of the model.
+        modelHash:
+          type: string
+          description: "The hash of the ONNX file of the model that ran. The hash\
+            \ changes when the model gets a new ONNX file, so a consumer can detect\
+            \ that the model changed."
+        decisionId:
+          type: string
+          description: "The ID of the decision of a CONNECTION model, as 16 lowercase\
+            \ hexadecimal characters. The ID is the same for the run that made the\
+            \ decision and for each reuse of that decision (fromDecision), so a consumer\
+            \ can link the events of one decision. The platform derives the ID from\
+            \ the model ID, the profile ID and the UTC hour of the run. Two runs for\
+            \ the same model and profile in the same UTC hour get the same ID, so\
+            \ key on the decisionId together with the modelHash and the moment of\
+            \ the run. For a model with a random_value input, random_value is the\
+            \ first 24 bits of this ID divided by 2^24. Left out for a CONTINUOUS\
+            \ model, for a failed run, and for a reuse of a decision that was stored\
+            \ before the platform stored this ID."
+        error:
+          type: string
+          description: "Only present when the model run failed for this profile: TIMEOUT\
+            \ when the run did not finish in time, FAILED for another error. The inputs\
+            \ and the outputs are then empty. A consumer must not read a failed run\
+            \ as a decision. A model that must not run for the profile (for example,\
+            \ the profile is eligible for no goal) has no entry at all."
+          enum:
+          - TIMEOUT
+          - FAILED
+        fromDecision:
+          type: boolean
+          description: "True when the model did not run for this profile, because\
+            \ the profile has a decision of the model that is still valid. The outputs\
+            \ then hold the chosen_goals of that decision, and the inputs are empty.\
+            \ Left out when the model ran."
+        recalculateAfter:
+          type: string
+          format: date-time
+          description: "The moment after which the model decides again for this profile.\
+            \ Only present for a CONNECTION model with a chosen_goals output: the\
+            \ platform stores the chosen_goals on the profile for the attribution\
+            \ window of the Outcome of the model (30 days when the model has no Outcome\
+            \ or the Outcome has none)."
+        inputs:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ModelExecutionInputValue"
+          description: "The values that the platform gave to each input of the model,\
+            \ by ONNX input name. The value of a 1D input is an array; random_value\
+            \ is a scalar, so its value is one number. The profile input is the full\
+            \ feature vector, in the order of the feature names. A numeric feature\
+            \ that the profile has no value for is null (NaN in the model); a one-hot\
+            \ feature that the profile does not have is 0. The goal inputs (eligible_goals,\
+            \ goal_plugin_ids, goal_channel_types, activation_costs, conversion_values)\
+            \ hold one value for each eligible goal, in the same order, followed by\
+            \ the fixed goal suppress. The suppress goal has an empty plugin ID and\
+            \ channel type, an activation cost of 0 and the conversion value of the\
+            \ other goals. A missing activation cost or conversion value is null.\
+            \ Left out when the request has modelInputs=false."
+        profileInputs:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          description: "The values of the profile property IDs of the model, by feature\
+            \ key, in the format of the model input of a view event. The model does\
+            \ not need a profile input. A numeric, currency or date property gives\
+            \ its value by property ID (a date gives the hours since the date). A\
+            \ select or email property gives <propertyId>=<value> with the value 1,\
+            \ for each value of the profile, also for a value that is not a feature\
+            \ of the model. Only the properties that the profile has. The profile\
+            \ input of a model that has one holds the same values as a feature vector,\
+            \ with null for a numeric feature that the profile has no value for, and\
+            \ 0 for a one-hot feature that the profile does not have. A value that\
+            \ is not a finite number is left out. Empty for a stored decision, for\
+            \ a failed run, and for a model without profile property IDs. Left out\
+            \ when the request has modelInputs=false."
+        outputs:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/ModelExecutionOutputValue"
+          description: "The values of each output of the model, by ONNX output name.\
+            \ Each value is an array. chosen_goals holds the IDs of the goals that\
+            \ the model chose, each one a value of eligible_goals. The goal suppress\
+            \ sends the profile to no goal. The names and the meaning of the other\
+            \ outputs are up to the model."
+    ModelExecutionInputValue:
+      type:
+      - array
+      - number
+      description: "The value of one model input: an array of numbers, strings and\
+        \ nulls for a 1D input, or one number for a scalar input such as random_value."
+    ModelExecutionOutputValue:
+      type:
+      - number
+      - string
+      - boolean
+      - "null"
+      description: "One element of a model output: a number, a string, a boolean,\
+        \ or null for a number that is not finite."
     Property:
       type: object
       properties:
@@ -11694,6 +12278,15 @@ components:
             refinements.
           items:
             $ref: "#/components/schemas/matchingGroup"
+        modelExecutions:
+          type: array
+          description: "The executions of the models that ran for this profile, in\
+            \ the order of the modelId parameters. Only present when the request has\
+            \ a modelId parameter. A model is absent when it must not run for the\
+            \ profile, for example when the profile is eligible for no goal of the\
+            \ model. A run that failed or timed out is an entry with an error."
+          items:
+            $ref: "#/components/schemas/ModelExecution"
         lifecycleStages:
           type: array
           description: Lifecycle stages that the profile is part of.
@@ -12477,6 +13070,21 @@ components:
         description:
           type: string
           description: The description.
+        estimatedCompletionTime:
+          type: string
+          format: date-time
+          description: The estimated date and time when the current rollup backlog
+            will be processed.
+          readOnly: true
+        estimatedCompletionTimeNoBacklog:
+          type: boolean
+          description: "Whether the exact visible backlog is empty, so no completion\
+            \ estimate applies."
+          readOnly: true
+        estimatedCompletionTimeUnavailable:
+          type: boolean
+          description: Whether no reliable completion estimate is currently available.
+          readOnly: true
         id:
           type: string
           description: The object ID.
@@ -12655,6 +13263,7 @@ components:
             - MANAGE_IP_BASED_ACCESS_SETTINGS
             - MANAGE_SUPPORT_ACCESS_SETTINGS
             - MANAGE_TIMELINE_EVENT_ROLLUPS
+            - MANAGE_ROLLUP_PRIORITY_SEGMENT
             - READ_INACTIVITY_SETTINGS
             - MANAGE_INACTIVITY_SETTINGS
             - READ_SECURITY_SETTINGS
